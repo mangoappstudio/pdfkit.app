@@ -121,7 +121,7 @@ agent:
   max_concurrent_agents_by_state:
     open: 1
 agents:
-  default: codex
+  default: claude
   providers:
     codex:
       provider_group: codex
@@ -153,10 +153,6 @@ agents:
     - provider: codex
       any_labels: [agent:codex]
     - provider: claude
-      any_labels: [agent:claude]
-    - provider: claude
-      any_labels: [user-experience, ui, ux, design]
-    - provider: codex
       default: true
 merge:
   enabled: true
