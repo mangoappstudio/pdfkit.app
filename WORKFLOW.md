@@ -98,6 +98,15 @@ hooks:
       exit 0
     fi
     base_branch="${SYMPHONY_STACK_BASE_BRANCH:-main}"
+    if [ -f "$last_message_path" ] && grep -qx 'SYMPHONY_NO_CHANGE' "$last_message_path"; then
+      git fetch --quiet origin "$base_branch"
+      ahead="$(git rev-list --count FETCH_HEAD..HEAD)"
+      if [ "$ahead" -eq 0 ]; then
+        echo "Skipping PR validation: agent resolved the issue without a code change."
+        exit 0
+      fi
+      echo "SYMPHONY_NO_CHANGE was reported, but the branch has $ahead commit(s) ahead of $base_branch; a PR is still required."
+    fi
     pr_ref="${SYMPHONY_REVIEW_PR_NUMBER:-{{ issue.branch_name }}}"
     pr_json="$(gh pr view "$pr_ref" --json url,body,number,baseRefName,headRefName)"
     pr_url="$(printf '%s\n' "$pr_json" | jq -r '.url')"
@@ -202,14 +211,15 @@ Instructions:
 4. Add a regression test when it protects changed behavior that existing checks would miss.
 5. Use the smallest relevant check while developing when it helps prove the change. Symphony runs the path-based merge checks on the final PR, so leave those suites to Symphony unless you need one to reproduce or diagnose a problem. Preserve browser-only document processing.
 6. If you are blocked by a product, architecture, security, data-loss, cost, or irreversible decision, do not guess. End your final response with the `SYMPHONY_PAUSE` block shown below.
-7. Commit changes to branch `{{ issue.branch_name }}` (already checked out).
-8. Push the branch to origin.
-9. Open or update a pull request:
+7. If the issue is resolved without any code change (for example a one-off infrastructure failure that passed on rerun), skip steps 8–11: comment on the issue with what you did and the evidence it now passes, commit nothing, and end your final response with a line containing only `SYMPHONY_NO_CHANGE`.
+8. Commit changes to branch `{{ issue.branch_name }}` (already checked out).
+9. Push the branch to origin.
+10. Open or update a pull request:
    - PR title should match the issue title.
    - PR body MUST contain `Fixes #{{ issue.number }}` so GitHub auto-closes the issue after the PR is merged.
    - Briefly state what changed and any checks or material risks. Add screenshots when they demonstrate a relevant visual change.
-10. Post the PR link on the issue with a short outcome or blocker.
-11. Do not add, remove, or replace lifecycle labels (`ready-for-agent`, `agent-running`, `needs-info`, `ready-for-human`, `blocked`, `interactive`). Symphony owns lifecycle labels.
+11. Post the PR link on the issue with a short outcome or blocker.
+12. Do not add, remove, or replace lifecycle labels (`ready-for-agent`, `agent-running`, `needs-info`, `ready-for-human`, `blocked`, `interactive`). Symphony owns lifecycle labels.
 
 Pause protocol:
 
